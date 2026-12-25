@@ -1,0 +1,4 @@
+interface:
+  display_name: "阿里云工作台"
+  short_description: "用对话或终端命令查询阿里云资源与数据库，查看指令集和参数，预览并确认变更"
+  default_prompt: "用 $aliyun-cloud 查看插件指令集，给出查询 RDS 数据库的命令和参数说明。"
