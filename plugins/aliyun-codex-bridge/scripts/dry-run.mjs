@@ -84,6 +84,7 @@ const queue = [...reads, ...writes.keys(), ...lifecycle.keys(), ...Object.keys(c
 );
 const total = queue.length;
 const errors = [];
+const sampleRegions = { resourcecenter: 'cn-shanghai', iacservice: 'cn-zhangjiakou' };
 const sample = (p) =>
   p.type === 'float' || p.type === 'int'
     ? Number(p.constraints?.enum?.[0] ?? Math.max(Number(p.constraints?.minimum || 1), 1))
@@ -110,7 +111,7 @@ const sample = (p) =>
 async function worker() {
   while (queue.length) {
     const cmd = queue.shift();
-    let region = cmd.startsWith('resourcecenter ') ? 'cn-shanghai' : 'cn-hangzhou';
+    let region = sampleRegions[cmd.split(' ')[0]] ?? 'cn-hangzhou';
     for (const dest of [
       ...new Set([region, 'cn-shanghai', 'cn-beijing', 'cn-shenzhen', 'ap-southeast-1']),
     ]) {

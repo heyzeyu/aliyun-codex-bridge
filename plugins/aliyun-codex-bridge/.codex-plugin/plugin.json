@@ -1,6 +1,6 @@
 {
   "name": "aliyun-codex-bridge",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "支持在 Codex 对话或终端执行命令，内置阿里云 CLI 指令集、参数帮助和操作示例。可查询 DMS、RDS、SLS，管理 OSS 并跟踪云效发布。",
   "author": {
     "name": "Aliyun Bridge Contributors"

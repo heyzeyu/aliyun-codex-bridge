@@ -4,7 +4,7 @@
 
 ## 第一次使用
 
-在包含 `scripts/cli.mjs` 的插件目录执行。从源码仓库根目录进入 `plugins/aliyun-codex-bridge`，从本机缓存安装时进入对应的插件版本目录。也可把脚本换成绝对路径。要求 Node.js 20 或以上，在线操作需要已适配的阿里云 CLI 3.6.4。示例适用于 macOS 的 zsh 和 bash。
+在包含 `scripts/cli.mjs` 的插件目录执行。从源码仓库根目录进入 `plugins/aliyun-codex-bridge`，从本机缓存安装时进入对应的插件版本目录。也可把脚本换成绝对路径。要求 Node.js 20 或以上，在线操作需要已适配的阿里云 CLI 3.7.5。示例适用于 macOS 的 zsh 和 bash。
 
 ```sh
 node scripts/cli.mjs --help
@@ -24,7 +24,7 @@ node scripts/cli.mjs describe rds DescribeDatabases
 | 参数类型、必填、范围、枚举 | `node scripts/cli.mjs help sql` 或 `node scripts/cli.mjs sql --help` |
 | 产品代码、扩展 | `node scripts/cli.mjs products` 或 `node scripts/cli.mjs extensions` |
 | 某产品的全部 API | `node scripts/cli.mjs index polardb` |
-| 27,864 个 API 的完整索引 | `node scripts/cli.mjs index --all` |
+| 28,210 个 API 的完整索引 | `node scripts/cli.mjs index --all` |
 | 仅看已预演的读取 | `node scripts/cli.mjs search --product ecs --execution read` |
 | 需确认、本人处理的接口 | `node scripts/cli.mjs search --execution confirm` 或 `node scripts/cli.mjs search --execution local` |
 | 尚需核对的接口 | `node scripts/cli.mjs search --availability manual_review` |

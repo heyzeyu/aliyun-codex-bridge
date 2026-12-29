@@ -2,7 +2,7 @@
 
 阿里云工作台通过本机官方 CLI 检索、预演和调用 OpenAPI。支持 DMS 查询、权限与变更工单，SLS 分析、OSS 批量同步、Redis 单 Key、ACK 工作负载和云效流水线等操作。写入和影响不明的请求均须先预览，再按实际授权范围操作。
 
-0.5.0 支持按读取、确认提交和本人终端筛选接口。按官方 CLI 3.6.4 默认版本计，25,774 个接口有直接调用入口，1,476 个接口通过本人终端参数预演。实际执行仍需产品授权、可用地域和有效业务参数。
+0.5.1 支持按读取、确认提交和本人终端筛选接口。按官方 CLI 3.7.5 默认版本计，26,076 个接口有直接调用入口，1,514 个接口通过本人终端参数预演。实际执行仍需产品授权、可用地域和有效业务参数。
 
 ## 终端命令和完整指令集
 
@@ -31,7 +31,7 @@ codex plugin add aliyun-codex-bridge@aliyun-local
 
 通过 WZY Codex Marketplace 安装时，使用 `codex plugin add aliyun-codex-bridge@wzy-codex-marketplace`。
 
-插件支持复用本机已有的阿里云 OAuth 配置。当前版本需要 Node.js 20 或以上和阿里云 CLI 3.6.4。使用 OSS 时另需官方 ossutil 2.4.1。
+插件支持复用本机已有的阿里云 OAuth 配置。当前版本需要 Node.js 20 或以上和阿里云 CLI 3.7.5。使用 OSS 时另需官方 ossutil 2.4.1。macOS 上通过 Homebrew 安装的用户可运行 `brew upgrade aliyun-cli`，再用 `aliyun version` 核对版本。
 
 插件代码位于 `plugins/aliyun-codex-bridge/`。详细的使用说明、权限范围和验证命令见[插件说明](plugins/aliyun-codex-bridge/README.md)。
 

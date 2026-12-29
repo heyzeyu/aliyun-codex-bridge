@@ -37,6 +37,10 @@ const schemas = {},
   rules = {},
   unavailable = [];
 const exclusions = new Set(JSON.parse(readFileSync(new URL('./unsupported.json', import.meta.url))));
+const requiredPathCommands = new Set([
+  'iacservice GetModuleVersionCode',
+  'iacservice GetStackTriggerResult',
+]);
 for (const p of catalog.products) {
   if (skip.has(p.code) || !p.commands.length) continue;
   const meta = join(dir, 'classification', p.code + '.json'),
@@ -67,7 +71,10 @@ for (const p of catalog.products) {
       !ram.length
     )
       continue;
-    const params = info.parameters;
+    // The CLI marks these URI template fields optional in help.
+    const params = requiredPathCommands.has(command)
+      ? info.parameters.map((p) => p.location === 'path' ? { ...p, required: true } : p)
+      : info.parameters;
     if (params.some((x) => x.required && !allowed(x, true))) continue;
     const usable = params.filter((x) => allowed(x, true));
     if (new Set(usable.map((x) => x.name.toLowerCase())).size !== usable.length) continue;
