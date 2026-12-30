@@ -1,6 +1,6 @@
-# 阿里云工作台 0.5.1
+# 阿里云工作台 0.5.2
 
-在 Codex 中通过官方 aliyun CLI 使用云资源。这个本地非官方插件提供 27 个 MCP 工具，复用本机浏览器 OAuth，不分发账号、业务数据或个人凭据。依赖 Node.js 20 以上及 aliyun CLI 3.7.5。无需 npm 运行时依赖。
+在 Codex 中通过官方 aliyun CLI 使用云资源。这个本地非官方插件提供 27 个 MCP 工具，复用本机浏览器 OAuth，不分发账号、业务数据或个人凭据。依赖 Node.js 20 以上及 aliyun CLI 3.7.6。无需 npm 运行时依赖。
 
 ## 命令行执行
 
@@ -28,22 +28,22 @@ node scripts/cli.mjs index dms-enterprise
 
 ## 目录和执行方式
 
-CLI 3.7.5 默认版本共 366 个产品、28,210 个 OpenAPI 条目。345 个产品可通过插件直接调用。加上本人终端，共 350 个产品有接口通过预演。21 个 CLI 扩展单独计数。以下各行互斥。
+CLI 3.7.6 默认版本共 366 个产品、28,229 个 OpenAPI 条目。345 个产品可通过插件直接调用。加上本人终端，共 350 个产品有接口通过预演。21 个 CLI 扩展单独计数。以下各行互斥。
 
 | 入口 | 条目数 | 行为 |
 |---|---:|---|
-| 只读 | 10,085 | 专用流程或结构化单页查询 |
-| 受控操作 | 15,991 | 写入、审批、发布、带副作用或不能判定为只读的请求都要先预览 |
-| 本人终端 | 1,514 | 合成数据已通过本机参数文件预演。本人在独立终端核对和确认，回执留在终端 |
+| 只读 | 10,108 | 专用流程或结构化单页查询 |
+| 受控操作 | 15,984 | 写入、审批、发布、带副作用或不能判定为只读的请求都要先预览 |
+| 本人终端 | 1,517 | 合成数据已通过本机参数文件预演。本人在独立终端核对和确认，回执留在终端 |
 | 按实参预演 | 134 | 132 项未匹配到可核实的地域，2 项未通过 CLI 参数校验。实际请求通过官方预演后才可产生确认票据 |
 | 需人工核对 | 130 | 89 项需要专用请求头或协议，35 项有字段冲突，4 项地域未匹配，2 项需实际参数 |
 | 仅参考 | 356 | 287 项已弃用、67 项限制操作、1 项缺少 HTTPS 结构、1 项使用新版日志接口 |
 
-前两项合计 26,076，含本人终端共 27,590。样例通过仅证明能构建对应请求。[阿里云 CLI 预演说明](https://help.aliyun.com/zh/cli/understanding-command-line-parameters)介绍了验证范围。仍须核对 RAM、地域、配额、产品条件和业务必填参数。preview_id 和确认字段表达已经取得的用户授权，不能替代云端授权。写入可产生费用、发出通知、改变权限或删除资源。仅按用户明确要求操作。
+前两项合计 26,092，含本人终端共 27,609。样例通过仅证明能构建对应请求。[阿里云 CLI 预演说明](https://help.aliyun.com/zh/cli/understanding-command-line-parameters)介绍了验证范围。仍须核对 RAM、地域、配额、产品条件和业务必填参数。preview_id 和确认字段表达已经取得的用户授权，不能替代云端授权。写入可产生费用、发出通知、改变权限或删除资源。仅按用户明确要求操作。
 
 ## 接口覆盖情况
 
-0.5.1 按阿里云 CLI 3.7.5 重建命令目录、参数与执行路由。只读、确认提交和本人终端均使用合成参数做本地预演。实际请求仍需符合账号权限和接口参数要求。 16 项原有读取入口改为预览后确认，其中 15 项的新版公开分类缺失，1 项由上游标为写入。
+0.5.2 按阿里云 CLI 3.7.6 重建命令目录、参数与执行路由。目录新增 19 个 OpenAPI 条目。上游公开元数据补齐后，`ada` 和 `agenthitldata` 的 6 项查询改为只读入口。只读、确认提交和本人终端均使用合成参数做本地预演。
 
 - `discover_aliyun_commands` 支持 `execution=read`、`confirm`、`local`。可用 `availability` 筛选已预演的 verified、按实参预演的 conditional、待人工核对的 manual_review 和仅参考的 reference。原有 mode、route 筛选保持兼容。
 - Flink 工作空间只接受工作空间 ID，由插件设置固定请求头。ECS 标签、PolarDB 节点和文件配额等重复对象用 JSON 数组。子字段参考 `members`。数据库连接地址只接受指定产品的阿里云域名，不接收含用户密码的连接串。ESA 的 IPv6 业务范围 Region 需要单独指明。
@@ -93,6 +93,6 @@ node scripts/cli.mjs describe ecs DescribeInstances
 
 ## CLI 换版
 
-`inspect_aliyun_cli` 只核对版本和目录差异。实际 CLI 与固定版本不符时在线调用停止。先安装已核实的新 CLI，再用 `node scripts/rebuild.mjs 3.7.5 /path/to/existing-parent`，将版本替换为选定版本，父目录应位于插件目录外。需要 Python 3、curl、Node 和外网访问公开的 api.aliyun.com 产品定义。程序在新目录重新收集本地帮助、交叉检查读写分类、构建索引并运行测试。只生成候选副本，审查差异与权限后再发布。不会覆盖运行中的插件。
+`inspect_aliyun_cli` 只核对版本和目录差异。实际 CLI 与固定版本不符时在线调用停止。先安装已核实的新 CLI，再用 `node scripts/rebuild.mjs 3.7.6 /path/to/existing-parent`，将版本替换为选定版本，父目录应位于插件目录外。需要 Python 3、curl、Node 和外网访问公开的 api.aliyun.com 产品定义。程序在新目录重新收集本地帮助、交叉检查读写分类、构建索引并运行测试。只生成候选副本，审查差异与权限后再发布。不会覆盖运行中的插件。
 
 [官方命令参数](https://help.aliyun.com/zh/cli/understanding-command-line-parameters) · [OAuth](https://help.aliyun.com/zh/cli/oauth-credentials) · [DMS 工单](https://help.aliyun.com/zh/dms/developer-reference/api-dms-enterprise-2018-11-01-createorder) · [SLS 查询](https://help.aliyun.com/en/sls/developer-reference/query-logs-get-logs-v2) · [OSS](https://help.aliyun.com/zh/cli/use-alibaba-cloud-cli-to-manage-oss-data)

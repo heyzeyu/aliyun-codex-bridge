@@ -133,6 +133,8 @@ async function worker() {
             );
         if (cmd === 'sls GetHistograms')
           Object.assign(ps, { from: 1735689600, to: 1735690200, query: '*' });
+        if (cmd === 'ada GetEmbodiedOperatorTask')
+          ps.TaskId = 'opt_' + '0'.repeat(32);
         if (writes.has(cmd)) ps[writes.get(cmd).fields[0]] = 'demo-name';
         const args = special
           ? Object.entries(ps).flatMap(([k, v]) => ['--' + k, String(v)])
