@@ -383,7 +383,7 @@ export class Bridge {
       } catch (e) {
         if (e instanceof Problem && ['ACCESS_DENIED', 'INVALID_REQUEST', 'CLI_POLICY'].includes(e.code))
           throw e;
-        throw new Problem('MUTATION_OUTCOME_UNKNOWN', '结果未知，请先回读，不要重放变更。', receipt);
+        throw new Problem('MUTATION_OUTCOME_UNKNOWN', '结果未知，请按原账号、地域和目标执行 read_back，不要重放变更。', { ...receipt, retry: false });
       }
       try {
         await guard();

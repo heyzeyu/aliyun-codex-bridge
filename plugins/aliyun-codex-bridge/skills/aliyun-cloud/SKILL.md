@@ -38,6 +38,7 @@ description: 支持对话和终端命令执行。用户问阿里云指令集、C
 
 ## 数据与日志
 
+- 先按工具的 inputSchema 核对字段和类型。DMS 用 `SELECT COUNT(*) FROM orders` 这类同库查询。SLS 的 `search` 和 `sql` 分开，分析示例为 `SELECT COUNT(*) AS total`，不要带管道或 FROM。按错误中的 dialect、rule 和 position 修正。若 source 为 provider，检查实际索引、时间窗和权限，避免原样重发。
 - DMS 用 `browse_aliyun_dms` 按 kind 逐层查。instances 限 NORMAL，按 env 和别名核对。databases 传 instance_id，tables 传 database_id，columns 和 indexes 传 table_id。逻辑库用 logic_databases、logic_tables。ID 用十进制字符串。每页最多 100 项，按 has_more 翻页并核对 ID 和总数。permissions 只查看本人权限，order_role=AS_HANDLER 配合 orders、order_type=ALL 查看待办。
 - `query_aliyun_dms` 支持同库受限 SELECT、JOIN、子查询、非递归 CTE。物理库传环境、实例和库 ID，逻辑库传 logic=true、环境和库 ID，省略实例。默认 20 行、上限 1000，用稳定排序和 offset 翻页。权限验证只查询常数。禁止多语句、跨库、锁、文件、敏感字段和任意函数。旧接口不可用时说明 DMS 数据服务迁移风险，不能据此判断表为空。
 - `rds DescribeDatabases` 和 `polardb DescribeDatabases` 按云实例或集群 ID 查库。DMS 采用独立数字 ID，需分别核实权限。

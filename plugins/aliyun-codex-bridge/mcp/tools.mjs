@@ -147,7 +147,7 @@ export const tools = [
   ),
   tool(
     'browse_aliyun_dms',
-    '当前租户实例、物理或逻辑库、表、列、索引、本人权限和工单。databases 传 instance_id，tables 传 database_id，columns 与 indexes 传 table_id。order_role=AS_HANDLER 和 order_type=ALL 查待办。',
+    '当前租户实例、物理或逻辑库、表、列、索引、本人权限和工单。env 用于 instances 或 permissions，databases 仅按 instance_id 和 search 筛选，tables 传 database_id，columns 与 indexes 传 table_id。order_role=AS_HANDLER 和 order_type=ALL 查待办。',
     {
       ...scope,
       kind: choice(
@@ -384,27 +384,34 @@ export const tools = [
     'change',
   ),
 ];
-function assertType(x, s) {
+function assertType(x, s, field = 'arguments') {
+  function valid(ok) {
+    if (ok) return;
+    const expected = s.enum?.join(' / ') ?? (s.type === 'integer' ? s.minimum + '…' + s.maximum :
+      s.type === 'array' ? s.minItems + '…' + s.maxItems + ' 项' :
+      s.type === 'string' ? '非空字符串，最长 ' + s.maxLength + '，并符合声明的格式' : s.type);
+    check(false, 'INVALID_ARGUMENT', field + ' 应为 ' + expected + '。', { source: 'local', field, expected });
+  }
   if (s.type === 'object')
-    check(
+    valid(
       x !== null &&
         typeof x === 'object' &&
         !Array.isArray(x) &&
         Object.getPrototypeOf(x) === Object.prototype,
     );
   else if (s.type === 'array') {
-    check(Array.isArray(x) && x.length >= s.minItems && x.length <= s.maxItems);
-    x.forEach((item) => assertType(item, s.items));
-  } else if (s.type === 'integer') check(Number.isSafeInteger(x) && x >= s.minimum && x <= s.maximum);
+    valid(Array.isArray(x) && x.length >= s.minItems && x.length <= s.maxItems);
+    x.forEach((item, i) => assertType(item, s.items, field + '[' + i + ']'));
+  } else if (s.type === 'integer') valid(Number.isSafeInteger(x) && x >= s.minimum && x <= s.maximum);
   else if (s.type === 'string')
-    check(
+    valid(
       typeof x === 'string' &&
         x.length > 0 &&
         x.length <= s.maxLength &&
         (!s.pattern || new RegExp(s.pattern).test(x)),
     );
-  else check(typeof x === s.type);
-  if (s.enum) check(s.enum.includes(x));
+  else valid(typeof x === s.type);
+  if (s.enum) valid(s.enum.includes(x));
 }
 export function validate(name, args) {
   const spec = tools.find((t) => t.name === name)?.inputSchema;
@@ -414,13 +421,14 @@ export function validate(name, args) {
   for (const key of spec.required) check(Object.hasOwn(args, key), 'REQUIRED', '缺少 ' + key);
   for (const [k, v] of Object.entries(args)) {
     check(Object.hasOwn(spec.properties, k), 'UNKNOWN_ARGUMENT', '只接受工具声明的参数。');
-    assertType(v, spec.properties[k]);
+    assertType(v, spec.properties[k], k);
   }
   if (name === 'discover_aliyun_commands' && args.kind && args.kind !== 'commands')
     check(
       !args.mode && !args.product && !args.route && !args.execution && !args.availability,
       'INVALID_FILTER',
       '产品、执行方式等筛选仅用于 commands。搜索产品、扩展或工具请用 query。',
+      { source: 'local', kind: args.kind, allowed: ['query', 'offset', 'limit'] },
     );
   if (name === 'browse_aliyun_dms') {
     const only = {
@@ -440,7 +448,8 @@ export function validate(name, args) {
         ['kind', 'profile', 'region', 'page', 'page_size', ...only[args.kind]].includes(k),
       ),
       'INVALID_FILTER',
-      '筛选条件与目标层级不一致。',
+      'DMS ' + args.kind + ' 可用筛选项为 ' + (only[args.kind].join('、') || '无') + '。按环境筛选实例后，再用 instance_id 查询数据库。',
+      { source: 'local', kind: args.kind, allowed: only[args.kind] },
     );
   }
   if (name === 'browse_aliyun_oss') {
@@ -452,7 +461,8 @@ export function validate(name, args) {
     check(
       Object.keys(args).every((k) => ['kind', 'profile', 'region', ...only[args.kind]].includes(k)),
       'INVALID_FILTER',
-      '参数与 OSS 操作不一致。',
+      'OSS ' + args.kind + ' 可用参数为 ' + only[args.kind].join('、') + '。',
+      { source: 'local', kind: args.kind, allowed: only[args.kind] },
     );
   }
   if (name === 'read_aliyun_command')

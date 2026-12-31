@@ -107,7 +107,7 @@ export function cliProblem(raw) {
   )
     return new Problem(
       'ACCESS_DENIED',
-      '当前身份对此操作或资源无权限。请核对 RAM 授权、地域和资源范围。',
+      '当前身份对此操作或资源无权限。固定原账号、地域和资源范围，核对 RAM 授权后再继续。',
     );
   if (
     /InvalidAccessKey|InvalidSecurityToken|ExpiredToken|TokenExpired|OAuth|credential|登录|刷新令牌/i.test(
@@ -122,7 +122,7 @@ export function cliProblem(raw) {
   if (/NoSuch|NotFound|NotExist|不存在/i.test(raw))
     return new Problem('NOT_FOUND', '资源或接口不存在，请检查区域和资源 ID。');
   if (/invalid|missing|malformed|parameter|参数/i.test(raw))
-    return new Problem('INVALID_REQUEST', '服务拒绝了请求参数，请核对参数说明及业务约束。');
+    return new Problem('INVALID_REQUEST', '云端拒绝了请求参数，请核对接口约束。SLS 请分别核对秒级时间窗、索引、search 和 sql。', { source: 'provider' });
   if (/plugin|插件/i.test(raw))
     return new Problem('PLUGIN_REQUIRED', '此操作需要额外的官方 CLI 组件，未自动安装。');
   if (/deadline|timeout|network|dial tcp|no such host|connection refused|socket|certificate/i.test(raw))

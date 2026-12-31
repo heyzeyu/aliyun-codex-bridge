@@ -283,7 +283,7 @@ export async function nativeApply(b, item, guard, identity) {
     throw new Problem(
       'MUTATION_OUTCOME_UNKNOWN',
       '没有收到明确回执，请先核对资源或任务，禁止自动重试。',
-      receipt,
+      { ...receipt, retry: false },
     );
   }
   const response = {

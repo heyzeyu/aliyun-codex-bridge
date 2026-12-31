@@ -17,12 +17,12 @@ const unsafe =
 // Accept a deliberately small dialect common to MySQL/PolarDB and SLS. Quoted strings
 // cannot escape their delimiter. Qualified column names are allowed, schema-qualified tables are not.
 export function boundedSelect(input, limit = 20, logs = false, offset = 0, exporting = false) {
-  const requireSQL = (ok) =>
-    check(
-      ok,
-      'UNSAFE_SQL',
-      '仅接受单条受限 SELECT，禁止注释、多语句、跨库、锁、文件、私有字段和未列入清单的函数。',
-    );
+  const dialect = logs ? 'SLS' : 'DMS';
+  let position = 1;
+  const requireSQL = (ok, rule, hint) => {
+    if (!ok) check(false, 'UNSAFE_SQL', dialect + ' 本地校验未通过，第 ' + position + ' 个字符附近。' + hint,
+      { source: 'local', dialect, rule, position });
+  };
   requireSQL(
     typeof input === 'string' &&
       input.length > 0 &&
@@ -33,9 +33,15 @@ export function boundedSelect(input, limit = 20, logs = false, offset = 0, expor
       Number.isSafeInteger(offset) &&
       offset >= 0 &&
       offset <= 1000000,
+    'bounds', '检查 SQL 长度、正整数 limit 和非负 offset。',
   );
   const sql = input.trim().replace(/;$/, '').trim();
-  requireSQL(!/[;\\#@|\x00-\x08\x0b-\x1f\x7f]|--|\/\*|\*\//.test(sql) && clean(sql) === sql);
+  const forbidden = /[;\\#@|\x00-\x08\x0b-\x1f\x7f]|--|\/\*|\*\//.exec(sql);
+  const start = input.length - input.trimStart().length + 1;
+  position = start + (forbidden?.index ?? 0);
+  requireSQL(!forbidden, 'characters', logs ? '检索条件放在 search，sql 不含管道、注释或多语句。' : '请移除注释、多语句或不支持的符号。');
+  requireSQL(clean(sql) === sql, 'protected_text', '包含受保护内容，请只查询必要的非敏感业务字段。');
+  const positions = [];
   const re =
     /\s+|'(?:[^'\r\n]|'')*'|[0-9]+(?:\.[0-9]+)?|[A-Za-z_][A-Za-z0-9_]*|[\x60][A-Za-z_][A-Za-z_0-9]*[\x60]|[().,=<>!+*/%\-]/y;
   const tokens = [];
@@ -43,29 +49,35 @@ export function boundedSelect(input, limit = 20, logs = false, offset = 0, expor
   while (pos < sql.length) {
     re.lastIndex = pos;
     const m = re.exec(sql);
-    requireSQL(m && tokens.length < 1800);
+    position = start + pos;
+    requireSQL(m, 'token', '检查标识符、引号或不支持的字符，字符串使用单引号。');
+    requireSQL(tokens.length < 1800, 'length', '语句过长，请缩小查询范围。');
+    if (m[0].trim()) positions.push(position);
     pos = re.lastIndex;
     if (m[0].trim()) tokens.push(m[0].toLowerCase());
   }
   const cte = tokens[0] === 'with' && !logs;
-  requireSQL((tokens[0] === 'select' || cte) && tokens.length > 1);
-  if (cte) requireSQL(tokens[2] === 'as' && tokens[3] === '(' && tokens[4] === 'select');
+  position = start;
+  requireSQL((tokens[0] === 'select' || cte) && tokens.length > 1, 'select',
+    logs ? 'sql 只传 SELECT 分析语句，检索条件放在 search。' : '仅支持受限的 SELECT 或非递归 CTE。');
+  if (cte) requireSQL(tokens[2] === 'as' && tokens[3] === '(' && tokens[4] === 'select', 'cte', 'CTE 应以 WITH 名称 AS (SELECT 开始。');
   const context = [{ select: !cte, source: false }];
   const ident = (x) => /^(?:[a-z_]\w*|[\x60][a-z_]\w*[\x60])$/.test(x || '');
   let depth = 0,
     statements = 0,
     cap = limit;
   for (let i = 1; i < tokens.length; i++) {
+    position = positions[i];
     const t = tokens[i],
       next = tokens[i + 1],
       key = t.replaceAll('\x60', '');
     if (t === '(') {
-      requireSQL(++depth <= 12);
+      requireSQL(++depth <= 12, 'depth', '括号嵌套最多 12 层。');
       context[depth] = { select: false, source: false };
       continue;
     }
     if (t === ')') {
-      requireSQL(--depth >= 0);
+      requireSQL(--depth >= 0, 'parenthesis', '右括号缺少对应的左括号。');
       continue;
     }
     const frame = context[depth],
@@ -76,11 +88,12 @@ export function boundedSelect(input, limit = 20, logs = false, offset = 0, expor
           !frame.select &&
           ((depth === 0 && cte && prev === ')') || (depth > 0 && prev === '(')) &&
           ++statements <= 12,
+        'subquery', '检查子查询位置和数量。SLS 不接受嵌套 SELECT。',
       );
       frame.select = true;
       continue;
     }
-    if (t === 'with') requireSQL(false);
+    if (t === 'with') requireSQL(false, 'cte', '仅 DMS 允许开头使用非递归 CTE。');
     if (t === '.') {
       requireSQL(
         !logs &&
@@ -89,6 +102,7 @@ export function boundedSelect(input, limit = 20, logs = false, offset = 0, expor
           tokens[i - 2] !== '.' &&
           tokens[i + 2] !== '(' &&
           tokens[i + 2] !== '.',
+        'qualified', 'SLS 不接受限定名，DMS 仅允许同库字段限定。',
       );
       continue;
     }
@@ -99,6 +113,7 @@ export function boundedSelect(input, limit = 20, logs = false, offset = 0, expor
           /^\d{1,3}$/.test(next) &&
           Number(next) > 0 &&
           Number(next) <= limit,
+        'limit', 'LIMIT 放在末尾，使用不超过请求 limit 的 1 至 3 位正整数。翻页用工具参数。',
       );
       cap = Number(next);
       break;
@@ -110,21 +125,22 @@ export function boundedSelect(input, limit = 20, logs = false, offset = 0, expor
           (t === 'from' ? !frame.from : frame.from) &&
           ((ident(next) && tokens[i + 2] !== '.' && tokens[i + 2] !== '(') ||
             (next === '(' && tokens[i + 2] === 'select')),
+        'source', 'SLS 不使用 FROM 或 JOIN。DMS 请使用同库表名，禁止跨库。',
       );
       frame.source = true;
       frame.from = true;
       continue;
     }
     if (['where', 'having', 'order', 'group'].includes(t)) frame.source = false;
-    if (frame.source && t === ',') requireSQL(false);
+    if (frame.source && t === ',') requireSQL(false, 'join', '请使用显式同库 JOIN。');
     if (t === '*' && logs)
-      requireSQL(tokens[i - 1] === '(' && tokens[i - 2] === 'count' && next === ')');
+      requireSQL(tokens[i - 1] === '(' && tokens[i - 2] === 'count' && next === ')', 'wildcard', 'SLS 中星号只允许用于 COUNT(*)，请明确列出分析字段。');
     if (!/^[a-z_\x60]/.test(t)) continue;
-    requireSQL(!unsafe.test(key) && key !== 'select' && !isPrivate(key));
+    requireSQL(!unsafe.test(key) && key !== 'select' && !isPrivate(key), 'protected_identifier', '命中了保留字或受保护字段，请核对字段清单和只读范围。');
     if (next === '(')
-      requireSQL((functions.has(t) || (logs && logFunctions.has(t))) && !t.includes('\x60'));
+      requireSQL((functions.has(t) || (logs && logFunctions.has(t))) && !t.includes('\x60'), 'function', '该函数不在当前查询类型的允许清单内。');
   }
-  requireSQL(!depth && context[0].select);
+  requireSQL(!depth && context[0].select, 'incomplete', '请核对括号配对及主 SELECT。');
   const bounded = tokens.at(-2) === 'limit' ? sql : sql + ' LIMIT ' + cap;
   return { sql: bounded + (offset ? ' OFFSET ' + offset : ''), limit: cap };
 }
@@ -168,7 +184,7 @@ export async function queryLogs(cli, scope, a) {
   check(
     !rows.length || rows.some((r) => Object.keys(r).length),
     'FIELDS_NOT_FOUND',
-    '本页未返回指定字段，请检查索引和投影。',
+    '本页未返回指定字段，请核对索引、大小写、投影别名和分页位置，不能据此推断无日志。',
   );
   return {
     ...scope,

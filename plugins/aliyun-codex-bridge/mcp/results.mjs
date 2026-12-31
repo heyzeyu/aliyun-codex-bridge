@@ -119,7 +119,7 @@ export function present(raw, params, view, fields, scalarOnly = false) {
     check(
       rows.length || total === 0,
       'FIELDS_NOT_FOUND',
-      '当前页找不到所选字段，不能据此推断资源为空。',
+      '当前页找不到所选字段。请核对返回结构、字段大小写和分页位置，不能据此推断资源为空。',
     );
     return { stats, rows };
   }
